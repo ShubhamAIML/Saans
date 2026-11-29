@@ -32,7 +32,7 @@ jobs:
         run: ruff check saans tests
 
       - name: Static type check (Mypy)
-        run: mypy saans
+        run: mypy saans tests
 
       - name: Run unit and API tests (Pytest)
         run: pytest -v
