@@ -26,6 +26,7 @@ class _AuthDeps:
     token_verifier: Callable[[str, str], dict[str, Any]]
     body_fn: Callable[[], dict[str, Any]]
     resolve_loc: Callable[[Any], tuple[float, float, dict[str, Any] | None, str]]
+    throttle_fn: Callable[[], Any] | None = None
 
 
 def default_account(u: dict[str, Any]) -> dict[str, Any]:
@@ -129,6 +130,10 @@ def _view_auth_me(deps: _AuthDeps):
 
 
 def _view_auth_google(deps: _AuthDeps):
+    if deps.throttle_fn:
+        blocked = deps.throttle_fn()
+        if blocked:
+            return blocked
     if not deps.cfg.google_client_id:
         return jsonify(error="google_auth_unconfigured",
                        message="Google Sign-In is not configured on this server (missing GOOGLE_CLIENT_ID in .env)."), 503
@@ -218,9 +223,17 @@ def create_auth_bp(
     token_verifier: Callable[[str, str], dict[str, Any]],
     body_fn: Callable[[], dict[str, Any]],
     resolve_loc: Callable[[Any], tuple[float, float, dict[str, Any] | None, str]],
+    throttle_fn: Callable[[], Any] | None = None,
 ) -> Blueprint:
     """Create the Flask Blueprint for authentication, user settings, and saved places CRUD."""
-    deps = _AuthDeps(cfg=cfg, store=store, token_verifier=token_verifier, body_fn=body_fn, resolve_loc=resolve_loc)
+    deps = _AuthDeps(
+        cfg=cfg,
+        store=store,
+        token_verifier=token_verifier,
+        body_fn=body_fn,
+        resolve_loc=resolve_loc,
+        throttle_fn=throttle_fn,
+    )
     bp = Blueprint("auth", __name__)
     bp.add_url_rule("/api/auth/me", endpoint="api_auth_me", view_func=lambda: _view_auth_me(deps), methods=["GET"])
     bp.add_url_rule("/api/auth/google", endpoint="api_auth_google", view_func=lambda: _view_auth_google(deps), methods=["POST"])

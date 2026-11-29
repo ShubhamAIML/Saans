@@ -11,7 +11,7 @@
 ![Flask](https://img.shields.io/badge/Flask-3.x-000000?style=flat-square&logo=flask&logoColor=white)
 ![Gemini AI](https://img.shields.io/badge/Google%20Gemini-REST%20API-4285F4?style=flat-square&logo=google&logoColor=white)
 ![Google Sheets](https://img.shields.io/badge/Persistence-Google%20Sheets-34A853?style=flat-square&logo=googlesheets&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-90%20Passing-2DBE72?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-96%20Py%20%2B%203%20JS-2DBE72?style=flat-square)
 ![Ruff](https://img.shields.io/badge/Lint-Ruff%20Clean-2DBE72?style=flat-square)
 ![Mypy](https://img.shields.io/badge/Types-Mypy%20Clean-2DBE72?style=flat-square)
 
@@ -204,39 +204,45 @@ saans-air-assistant/
 ├── Dockerfile                   # Container image for Cloud Run / Render
 ├── Procfile                     # Gunicorn production start command
 ├── requirements.txt             # Production Python dependencies
-├── .github/workflows/ci.yml     # GitHub Actions CI (Ruff, Mypy, Pytest, Node JS syntax checks)
+├── .github/workflows/ci.yml     # GitHub Actions CI (Ruff, Mypy, Pytest, Node JS checks & tests)
 ├── saans/
 │   ├── app.py                   # Flask app factory, security hooks, Blueprint wiring, error handlers
 │   ├── routes_air.py            # Air Blueprint (/api/air, /api/search, /api/geocode, /api/plan, /api/chat)
 │   ├── routes_auth.py           # Auth Blueprint (/api/auth/*, /api/account, /api/profiles CRUD)
-│   ├── email_delivery.py        # Email Blueprint, HTML/text composition, Brevo HTTPS + SMTP & scheduler
+│   ├── email_delivery.py        # Email validation, Brevo HTTPS + SMTP delivery, scheduler & Blueprint
+│   ├── email_reports.py         # Plain-text and XSS-escaped HTML detailed air report formatting
 │   ├── aq.py                    # Ground/model orchestrator, 10-min cache, forecast bias calibration
 │   ├── aqi.py                   # India NAQI (CPCB) sub-index breakpoints & categories
 │   ├── cache.py                 # Thread-safe in-memory TTL cache & rate limiter
 │   ├── cities.py                # 154 Indian cities + India bbox, haversine & reverse geocode helpers
 │   ├── config.py                # Typed environment config loader
-│   ├── engine.py                # Deterministic verdict, cleanest-window, CADR, CO₂ & suggestions engine
+│   ├── engine.py                # Deterministic verdict, cleanest-window, CADR & CO₂ engine
+│   ├── suggestions.py           # Profile-aware routine, sensitivity, activity & workspace suggestions
 │   ├── errors.py                # Typed domain exceptions (ValidationError, AQUnavailable, GeminiError)
 │   ├── gemini.py                # Gemini REST client with header auth & model fallback
 │   ├── narrative.py             # Strict Gemini prompt builder, JSON validation & fallback merger
 │   ├── net.py                   # Resilient HTTP helpers with secret scrubbing
 │   ├── providers.py             # OpenAQ v3, CPCB (data.gov.in), Open-Meteo & MET Norway clients
-│   └── sheets_store.py          # Google Sheets persistence for Users, Profiles & email_rules
+│   ├── sheets_schema.py         # Google Sheets tab headers and row serialization helpers
+│   └── sheets_store.py          # Google Sheets CRUD persistence for Users & multi-location Profiles
 ├── templates/
 │   └── index.html               # Accessible single-page UI (My air, India now, Profile, Data & method)
 ├── static/
 │   ├── css/app.css              # Responsive design system, dark/light themes, floating chat UI
 │   ├── js/
-│   │   ├── app.js               # Client state coordinator, rendering & initialization
+│   │   ├── app.js               # Client state coordinator & initialization
 │   │   ├── alerts.js            # Toasts, AQI alert banner & browser push notifications
 │   │   ├── board.js             # India Now 154-city leaderboard view
 │   │   ├── chart.js             # 36-hour PM2.5 SVG forecast & reference threshold renderer
 │   │   ├── chat.js              # Floating Ask Saans drawer & staggered typing renderer
 │   │   ├── dom.js               # Safe textContent DOM builders (XSS-safe)
+│   │   ├── email_timer_ui.js    # Multi-rule automated email schedule UI controller
 │   │   ├── i18n.js              # English / Hindi translations, personas & top-10 city presets
 │   │   ├── location.js          # Browser GPS & server IP location detection
 │   │   ├── particles.js         # Adaptive sky & AQI particle canvas engine
-│   │   ├── profile_ui.js        # Saved places switcher, Sheets dashboard & email rules UI
+│   │   ├── profile_ui.js        # Saved places switcher & Google Sheets profile dashboard
+│   │   ├── render_hero.js       # Hero AQI gauge, weather strip, pollutants & sparkline renderer
+│   │   ├── render_plan.js       # Verdicts, forecast, purifier sizer, commute CO₂ & trail renderer
 │   │   ├── search.js            # Shared accessible Indian city/area autocomplete combobox
 │   │   ├── share.js             # Canvas AQI card generator, direct email & WhatsApp share
 │   │   ├── theme.js             # Early dark/light theme initializer
@@ -245,9 +251,11 @@ saans-air-assistant/
 │   └── manifest.json
 └── tests/
     ├── conftest.py
+    ├── js/saans.test.mjs        # Node built-in unit tests for i18n, presets & forecast labels
     ├── test_api.py              # API, auth, Sheets mock, email timer, CSRF/security & validation tests
     ├── test_core.py             # NAQI breakpoints, provider parsing, engine math & weather tests
-    └── test_gemini_geo.py       # Gemini fallback/scrubbing, reverse geocode & Hindi plan tests
+    ├── test_gemini_geo.py       # Gemini fallback/scrubbing, reverse geocode & Hindi plan tests
+    └── test_store_and_security.py # COOP/Permissions-Policy headers, auth rate limit & Sheets guards
 ```
 
 ---

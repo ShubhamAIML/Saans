@@ -118,7 +118,8 @@ def _register_security_hooks(app: Flask, cfg: Config) -> None:
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["X-Frame-Options"] = "DENY"
         resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        resp.headers["Permissions-Policy"] = "geolocation=(self)"
+        resp.headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
+        resp.headers["Permissions-Policy"] = "geolocation=(self), camera=(), microphone=(), payment=()"
         if cfg.trust_proxy or request.is_secure:
             resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         if request.path.startswith("/api/"):
@@ -284,7 +285,8 @@ def create_app(
         throttle_fn=throttle_fn, context_fn=context_fn, active_saved_profiles_fn=active_saved_profiles_fn,
     ))
     app.register_blueprint(create_auth_bp(
-        cfg=cfg, store=store, token_verifier=token_verifier, body_fn=body_fn, resolve_loc=resolve_location,
+        cfg=cfg, store=store, token_verifier=token_verifier, body_fn=body_fn,
+        resolve_loc=resolve_location, throttle_fn=throttle_fn,
     ))
     app.register_blueprint(create_email_bp(
         cfg=cfg, mx_cache=mx_cache, throttle_fn=throttle_fn, body_fn=body_fn, context_fn=context_fn,

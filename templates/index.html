@@ -45,7 +45,7 @@
       </button>
       <div id="user-badge" class="user-badge" hidden>
         <button type="button" id="user-profile-link" class="user-profile-link" title="Open profile dashboard" aria-label="Open profile dashboard">
-          <img id="user-avatar" class="user-avatar" src="" alt="" referrerpolicy="no-referrer" hidden>
+          <img id="user-avatar" class="user-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" alt="User profile photo" referrerpolicy="no-referrer" hidden>
           <span id="user-name" class="user-name"></span>
         </button>
         <button type="button" id="logout-btn" class="auth-logout-btn" title="Sign out">Sign out</button>
@@ -367,7 +367,7 @@
     <div id="profile-auth-content" class="profile-auth-content" hidden>
       <div class="panel profile-user-banner">
         <div class="profile-identity">
-          <img id="prof-avatar" class="profile-avatar-lg" src="" alt="" referrerpolicy="no-referrer" hidden>
+          <img id="prof-avatar" class="profile-avatar-lg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" alt="Account profile photo" referrerpolicy="no-referrer" hidden>
           <div>
             <h2 id="prof-name" class="profile-user-title">User</h2>
             <p id="prof-email" class="fine profile-user-email"></p>
@@ -784,7 +784,7 @@
 
 <footer class="foot">
   <p class="foot-brand"><strong>Saans</strong> — Smart Air Analytics &amp; Notification System</p>
-  <p>Air data: <a href="https://openaq.org" rel="noopener">OpenAQ</a>, <a href="https://data.gov.in" rel="noopener">CPCB via data.gov.in</a>, and <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> (CAMS ENSEMBLE data, Copernicus). Guidance wording by Gemini.</p>
+  <p>Air data: <a href="https://openaq.org" rel="noopener noreferrer">OpenAQ</a>, <a href="https://data.gov.in" rel="noopener noreferrer">CPCB via data.gov.in</a>, and <a href="https://open-meteo.com" rel="noopener noreferrer">Open-Meteo</a> (CAMS ENSEMBLE data, Copernicus). Guidance wording by Gemini.</p>
 </footer>
 
 <div id="chat-floating" class="chat-floating" hidden>
@@ -840,6 +840,6 @@
 
 <div id="toast" class="sr-only" role="status" aria-live="polite"></div>
 <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
-<script type="module" src="{{ url_for('static', filename='js/app.js', v='44') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/app.js', v='45') }}"></script>
 </body>
 </html>
