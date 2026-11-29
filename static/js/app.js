@@ -747,7 +747,7 @@ async function init() {
 
   setupAutoRefresh();
   if ("serviceWorker" in navigator) {
-    const reg = () => navigator.serviceWorker.register("/static/js/sw.js").catch(() => {});
+    const reg = () => navigator.serviceWorker.register("/static/js/sw.js").catch(() => { });
     if (document.readyState === "complete") reg(); else window.addEventListener("load", reg);
   }
 }
