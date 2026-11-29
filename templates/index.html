@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Saans – Smart Air Analytics &amp; Notification System</title>
+  <meta name="description" content="Saans (Smart Air Analytics & Notification System): live air quality for Indian cities, turned into a daily plan for your family: when to go out, what to do indoors, and how to cut your own emissions.">
+  <meta name="theme-color" content="#E7ECEE">
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <script src="{{ url_for('static', filename='js/theme.js', v='44') }}"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Young+Serif&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v='44') }}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <a class="brand" href="#air" aria-label="Saans — Smart Air Analytics and Notification System">
+    <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2" opacity=".35"/><circle cx="16" cy="16" r="8" fill="currentColor"/></svg>
+    <span class="brand-copy">
+      <span class="brand-name">Saans</span>
+      <span class="brand-sub">Smart Air Analytics &amp; Notification System</span>
+    </span>
+  </a>
+  <nav class="nav" aria-label="Sections">
+    <a href="#air" data-view="air">My air</a>
+    <a href="#india" data-view="india">India now</a>
+    <a href="#profile" data-view="profile">Profile</a>
+    <a href="#about" data-view="about">Data and method</a>
+  </nav>
+  <div class="tools">
+    <div class="seg" role="radiogroup" aria-label="Plan language">
+      <button type="button" role="radio" aria-checked="true" data-lang="en">English</button>
+      <button type="button" role="radio" aria-checked="false" data-lang="hi" lang="hi">हिन्दी</button>
+    </div>
+    <div id="auth-bar" class="auth-bar">
+      <div id="google-signin-btn" class="google-signin-wrap"></div>
+      <button type="button" id="auth-signin-fallback" class="icon-btn-text auth-login-btn" title="Sign in with Google">
+        <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8Z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24Z"/><path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.2a12 12 0 0 0 0 10.8l4-3.1Z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5A12 12 0 0 0 1.2 6.6l4 3.1c1-2.9 3.7-4.9 6.8-4.9Z"/></svg>
+        <span id="auth-signin-text">Sign in</span>
+      </button>
+      <div id="user-badge" class="user-badge" hidden>
+        <button type="button" id="user-profile-link" class="user-profile-link" title="Open profile dashboard" aria-label="Open profile dashboard">
+          <img id="user-avatar" class="user-avatar" src="" alt="" referrerpolicy="no-referrer" hidden>
+          <span id="user-name" class="user-name"></span>
+        </button>
+        <button type="button" id="logout-btn" class="auth-logout-btn" title="Sign out">Sign out</button>
+      </div>
+    </div>
+    <button type="button" id="theme" class="icon-btn" aria-label="Switch to dark theme" title="Switch theme">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ============================ MY AIR ============================ -->
+  <section id="view-air" class="view" aria-labelledby="verdict">
+    <div class="hero is-fetching" id="hero" data-level="2">
+      <div id="sky-fx" class="sky-fx" aria-hidden="true"></div>
+      <canvas id="air-particles" class="particles-canvas" aria-hidden="true"></canvas>
+      <div id="loc-indicator" class="loc-indicator" hidden>
+        <span class="loc-spinner"></span>
+        <span id="loc-indicator-text">Detecting your location…</span>
+      </div>
+      <div class="hero-inner">
+        <div class="hero-text">
+          <div class="where">
+            <div class="city-search-wrap">
+              <div class="city-combobox">
+                <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input
+                  type="text"
+                  id="city-search"
+                  class="city-search-input"
+                  role="combobox"
+                  placeholder="Search any Indian city, town or area…"
+                  autocomplete="off"
+                  aria-label="Search any Indian city, town or area"
+                  aria-autocomplete="list"
+                  aria-controls="city-suggestions"
+                  aria-expanded="false"
+                  aria-activedescendant="">
+                <ul id="city-suggestions" class="city-suggestions" role="listbox" aria-label="Matching Indian places" hidden></ul>
+              </div>
+            </div>
+            <button type="button" id="geo" class="geo-btn">
+              <svg class="geo-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+              <span id="geo-text">Use my location</span>
+            </button>
+            <button type="button" id="refresh-btn" class="icon-btn-text" title="Fetch current live air quality" aria-label="Refresh air quality data">
+              <svg class="refresh-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+              <span id="refresh-text">Refresh</span>
+            </button>
+            <button type="button" id="notify-btn" class="icon-btn-text" title="Enable air quality alerts" aria-label="Enable alerts" aria-pressed="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span id="notify-text">Alerts</span>
+            </button>
+          </div>
+          <div id="alert-banner" class="alert-banner" role="status" hidden></div>
+          <div class="loc-meta">
+            <p id="selected-city" class="selected-city" aria-live="polite" hidden>
+              <span class="loc-dot" aria-hidden="true"></span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              <strong id="selected-city-name"></strong>
+              <span id="selected-city-state"></span>
+            </p>
+            <p id="sky-pill" class="sky-pill" aria-live="polite" hidden></p>
+          </div>
+          <h1 id="verdict" tabindex="-1">Requesting your location…</h1>
+          <p id="summary" class="lede">Allow location access or search any Indian city above to load live air quality and your household plan.</p>
+          <p id="freshness" class="fresh"></p>
+          <ul id="pollutants" class="pollutants" aria-label="Pollutant levels"></ul>
+          <dl id="facts" class="facts"></dl>
+          <div id="aqi-band-progress" class="aqi-band-progress" hidden></div>
+          <div id="sparkline-wrap" class="sparkline-wrap" hidden></div>
+        </div>
+        <div class="hero-visual">
+          <figure class="ring" id="ring">
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <circle class="halo" cx="100" cy="100" r="92"/>
+              <circle class="track" cx="100" cy="100" r="78" pathLength="100"/>
+              <circle id="arc" class="arc" cx="100" cy="100" r="78" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 100 100)"/>
+            </svg>
+            <figcaption>
+              <span class="sr-only">India national air quality index:</span>
+              <span id="aqi-num" class="num">–</span>
+              <span id="aqi-cat" class="cat"></span>
+              <span id="aqi-dom" class="dom"></span>
+              <span id="breathing-badge" class="breathing-badge" title="Breathing Score out of 100" hidden></span>
+            </figcaption>
+          </figure>
+          <div id="weather-strip" class="weather-strip" aria-label="Current weather conditions"></div>
+        </div>
+        <div id="air-loader" class="air-loader" role="status" aria-live="polite">
+          <div class="air-loader-orb" aria-hidden="true">
+            <span class="air-loader-halo"></span>
+            <span class="air-loader-radar"></span>
+            <span class="air-loader-ring is-outer"></span>
+            <span class="air-loader-ring is-inner"></span>
+            <span class="air-loader-sat is-a"></span>
+            <span class="air-loader-sat is-b"></span>
+            <span class="air-loader-core">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            </span>
+          </div>
+          <p id="air-loader-title" class="air-loader-title">Detecting your location…</p>
+          <p id="air-loader-sub" class="air-loader-sub">Fetching live ground monitors, 36h forecast &amp; local weather</p>
+          <div class="air-loader-bar" aria-hidden="true"><span></span></div>
+          <div class="air-loader-steps" aria-hidden="true">
+            <span class="is-step-1"><i class="step-dot"></i>Location</span>
+            <span class="is-step-2"><i class="step-dot"></i>Ground Sensors</span>
+            <span class="is-step-3"><i class="step-dot"></i>Forecast &amp; Weather</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="error" class="error" role="alert" hidden></div>
+
+    <div class="layout" id="main-layout" hidden>
+      <div id="hero-profile-switcher" class="hero-profile-switcher" hidden>
+        <span class="hero-prof-label">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span>Places</span>
+        </span>
+        <div id="hero-profile-chips" class="hero-profile-chips" role="group" aria-label="Switch saved location profile"></div>
+        <a href="#profile" id="hero-prof-manage" class="hero-prof-manage" title="Manage saved location profiles">Edit</a>
+      </div>
+      <aside class="side" id="side" aria-label="Household sidebar">
+        <details class="setup" id="setup" open>
+          <summary>Your household</summary>
+          <div class="setup-body">
+            <div id="saved-profiles-box" class="saved-profiles-box">
+              <div id="guest-sync-hint" class="guest-sync-hint">
+                <p id="guest-sync-text" class="hint">Showing general plan. Sign in with Google to manage your profile dashboard & sync places in Google Sheets.</p>
+              </div>
+              <div id="auth-profiles-panel" class="auth-profiles-panel" hidden>
+                <p id="sheet-msg" class="fine sheet-msg" role="status"></p>
+              </div>
+            </div>
+            <div id="sidebar-personal-summary" class="sidebar-personal-summary" hidden>
+              <div class="saved-head">
+                <span class="examples-label" id="sidebar-personal-title">Your profile</span>
+                <a href="#profile" class="saved-dash-link">Edit details →</a>
+              </div>
+              <div id="sidebar-personal-tags" class="personal-tag-row"></div>
+              <button type="button" id="sidebar-email-btn" class="btn-quiet sidebar-email-btn">Email detailed report</button>
+            </div>
+            <p class="hint" id="household-hint">Adjust members, commute and home below to personalize today's plan.</p>
+            <div class="examples" id="examples-wrap" role="group" aria-label="Example households">
+              <span class="examples-label">Try an example</span>
+              <div id="examples"></div>
+            </div>
+            <form id="profile-form" novalidate>
+              <fieldset>
+                <legend>Who needs extra care?</legend>
+                <label class="check"><input type="checkbox" name="members" value="children"> Children</label>
+                <label class="check"><input type="checkbox" name="members" value="seniors"> Older adults</label>
+                <label class="check"><input type="checkbox" name="members" value="respiratory"> Asthma, COPD or heart condition</label>
+                <label class="check"><input type="checkbox" name="members" value="pregnant"> Pregnancy</label>
+              </fieldset>
+              <fieldset>
+                <legend>Your commute</legend>
+                <label class="field"><span>How do you travel?</span>
+                  <select id="commute-mode" name="commute-mode"></select></label>
+                <div class="row2">
+                  <label class="field"><span>One-way distance (km)</span>
+                    <input id="commute-km" name="commute-km" type="number" min="0" max="150" step="0.5" inputmode="decimal" value="10"></label>
+                  <label class="field"><span>Days per week</span>
+                    <input id="commute-days" name="commute-days" type="number" min="0" max="7" step="1" inputmode="numeric" value="5"></label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Your home</legend>
+                <div class="row2">
+                  <label class="field"><span>Main room (sq ft)</span>
+                    <input id="home-sqft" type="number" min="40" max="2000" step="10" inputmode="decimal" value="160"></label>
+                  <label class="field"><span>Ceiling height (ft)</span>
+                    <input id="home-ceil" type="number" min="7" max="16" step="0.5" inputmode="decimal" value="9"></label>
+                </div>
+                <label class="field"><span>Air purifier CADR (CFM / cu ft per min, 0 if none)</span>
+                  <input id="home-cadr" type="number" min="0" max="1200" step="10" inputmode="numeric" value="0"></label>
+              </fieldset>
+              <p id="form-error" class="form-error" role="alert" hidden></p>
+              <button type="submit" id="build" class="btn">Build my plan</button>
+            </form>
+          </div>
+        </details>
+      </aside>
+
+      <div class="results" id="results" aria-busy="true">
+        <p id="ai-note" class="ai-note" role="status"></p>
+
+        <section class="block email-spotlight" id="sec-email" aria-labelledby="h-email" hidden>
+          <div class="email-spotlight-head">
+            <span class="email-spotlight-badge" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+            </span>
+            <div class="email-head-copy">
+              <h2 id="h-email">Email detailed report</h2>
+              <p id="email-sub" class="email-sub">Send live AQI, personalized suggestions &amp; forecast in one click.</p>
+            </div>
+          </div>
+          <div class="email-combined-row">
+            <div id="one-click-email-wrap" class="one-click-email-wrap" hidden>
+              <button type="button" id="one-click-email-btn" class="btn one-click-email-btn">Email me</button>
+              <span class="email-or-sep" aria-hidden="true">or</span>
+            </div>
+            <form id="email-form" class="email-form" aria-label="Send air quality report via email" novalidate>
+              <div class="email-input-pill">
+                <label for="friend-email" class="sr-only">Recipient email address</label>
+                <input id="friend-email" type="email" required placeholder="Send to another email (e.g. friend@gmail.com)" aria-label="Recipient email address">
+                <button type="submit" id="send-email-btn" class="email-inset-btn">Send</button>
+              </div>
+            </form>
+            <button type="button" id="whatsapp-share-btn" class="btn-quiet wa-share-btn" title="Share AQI card & detailed report on WhatsApp">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+              <span>WhatsApp card &amp; report</span>
+            </button>
+          </div>
+          <span id="email-msg" class="fine email-status" role="status" aria-live="polite"></span>
+        </section>
+
+        <section class="block personal-box" id="sec-personal" aria-labelledby="h-personal" hidden>
+          <div class="personal-sugs-head">
+            <h2 id="h-personal">Personalized suggestions</h2>
+            <a href="#profile" class="saved-dash-link">Update detailed profile →</a>
+          </div>
+          <div id="personal-sugs" class="personal-sugs-grid"></div>
+        </section>
+
+        <section class="block" id="sec-verdicts" aria-labelledby="h-verdicts" hidden>
+          <h2 id="h-verdicts">What is safe today</h2>
+          <ul id="verdicts" class="verdicts"></ul>
+          <ul id="watch" class="watch"></ul>
+        </section>
+
+        <section class="block" id="sec-forecast" aria-labelledby="h-forecast" hidden>
+          <h2 id="h-forecast">The next 36 hours</h2>
+          <p id="best" class="best"></p>
+          <p id="readout" class="readout" aria-live="off">Hover or tap a bar for details.</p>
+          <div id="forecast" class="forecast-wrap"></div>
+          <ul class="legend" id="legend" aria-label="Colour key"></ul>
+          <details class="table-alt"><summary>View the forecast as a table</summary><div id="forecast-table"></div></details>
+        </section>
+
+        <section class="block" id="sec-daily" aria-labelledby="h-daily" hidden>
+          <h2 id="h-daily">Your day</h2>
+          <div id="daily" class="daily"></div>
+        </section>
+
+        <section class="block" id="sec-indoor" aria-labelledby="h-indoor" hidden>
+          <h2 id="h-indoor">Indoor air</h2>
+          <div class="two">
+            <ul id="tips" class="tips"></ul>
+            <div class="panel" id="sizer"></div>
+          </div>
+        </section>
+
+        <section class="block" id="sec-sustain" aria-labelledby="h-sustain" hidden>
+          <h2 id="h-sustain">A lower-emission routine</h2>
+          <div class="two">
+            <div id="commute-bars"></div>
+            <ul id="swaps" class="tips"></ul>
+          </div>
+          <p id="co2-note" class="fine"></p>
+        </section>
+
+        <section class="block" id="sec-trail" aria-labelledby="h-trail" hidden>
+          <h2 id="h-trail">Where these numbers came from</h2>
+          <ul id="trail" class="trail"></ul>
+          <div class="actions">
+            <button type="button" class="btn-quiet" id="share">Copy today's brief</button>
+            <button type="button" class="btn-quiet" id="share-card">Save AQI card</button>
+            <span id="share-msg" class="fine" role="status"></span>
+          </div>
+          <p id="disclaimer" class="fine"></p>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ INDIA NOW ============================ -->
+  <section id="view-india" class="view page" aria-labelledby="h-india" hidden>
+    <h1 id="h-india" class="page-title" tabindex="-1">India right now</h1>
+    <p id="india-lede" class="lede">Particle pollution across India, worst first. Pick a city to get its plan.</p>
+    <div class="actions">
+      <div class="city-combobox">
+        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="board-search" class="city-search-input" placeholder="Filter Indian cities…" autocomplete="off" aria-label="Filter Indian cities">
+      </div>
+      <button type="button" class="btn-quiet" id="board-sort">Show cleanest first</button>
+      <button type="button" class="icon-btn-text" id="board-refresh" title="Refresh all cities live" aria-label="Refresh city rankings">
+        <svg class="refresh-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        <span id="board-refresh-text">Refresh</span>
+      </button>
+      <span id="board-meta" class="fine"></span>
+    </div>
+    <ol id="board" class="board"></ol>
+    <p id="board-error" class="error" role="alert" hidden></p>
+  </section>
+
+  <!-- ============================ PROFILE DASHBOARD ============================ -->
+  <section id="view-profile" class="view page" aria-labelledby="h-profile" hidden>
+    <div class="profile-page-head">
+      <div>
+        <h1 id="h-profile" class="page-title" tabindex="-1">Your profile dashboard</h1>
+        <p id="profile-lede" class="lede">Manage your personal details, alert threshold, and multi-location household profiles saved in Google Sheets.</p>
+      </div>
+      <a href="#air" class="btn-quiet profile-back-link" id="back-to-air-btn">← Back to My air</a>
+    </div>
+
+    <div id="profile-guest-card" class="panel profile-guest-card">
+      <h2>Sign in to unlock your Profile Dashboard</h2>
+      <p class="hint">Sign in with Google to save your personal details, custom AQI alerts, and separate household profiles for Home, Office, or Parents' place in your Google Sheet.</p>
+      <div class="profile-guest-actions">
+        <div id="profile-google-signin" class="google-signin-wrap"></div>
+        <button type="button" id="profile-signin-fallback" class="btn profile-signin-btn">Sign in with Google</button>
+      </div>
+    </div>
+
+    <div id="profile-auth-content" class="profile-auth-content" hidden>
+      <div class="panel profile-user-banner">
+        <div class="profile-identity">
+          <img id="prof-avatar" class="profile-avatar-lg" src="" alt="" referrerpolicy="no-referrer" hidden>
+          <div>
+            <h2 id="prof-name" class="profile-user-title">User</h2>
+            <p id="prof-email" class="fine profile-user-email"></p>
+          </div>
+        </div>
+        <button type="button" id="prof-logout-btn" class="btn-quiet">Sign out</button>
+      </div>
+
+      <div class="profile-grid">
+        <section class="panel profile-panel" aria-labelledby="h-account-details">
+          <h2 id="h-account-details">Personal details</h2>
+          <p class="hint">Personalize your health context, daily activity, and alert threshold.</p>
+          <form id="account-form" novalidate>
+            <label class="field">
+              <span>Display name</span>
+              <input id="acc-display-name" type="text" maxlength="60" placeholder="Your full or display name">
+            </label>
+            <div class="row2">
+              <label class="field">
+                <span>Phone / Emergency contact</span>
+                <input id="acc-phone" type="tel" maxlength="30" placeholder="+91 98XXXXXXXX">
+              </label>
+              <label class="field">
+                <span>Home city</span>
+                <input id="acc-home-city" type="text" maxlength="60" placeholder="e.g. Bengaluru">
+              </label>
+            </div>
+            <div class="row2">
+              <label class="field">
+                <span>Age group</span>
+                <select id="acc-age-group">
+                  <option value="">Prefer not to say</option>
+                  <option value="under_18">Under 18</option>
+                  <option value="18_35">18–35 years</option>
+                  <option value="36_55">36–55 years</option>
+                  <option value="56_plus">56+ years (Senior)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Work / exposure pattern</span>
+                <select id="acc-occupation">
+                  <option value="">Select work pattern</option>
+                  <option value="indoor_desk">Indoor desk / WFH</option>
+                  <option value="hybrid">Hybrid / Daily commute</option>
+                  <option value="field_outdoor">Field / Outdoor work</option>
+                  <option value="student">Student / Campus</option>
+                  <option value="homemaker">Homemaker</option>
+                  <option value="athlete">Athlete / Outdoor coach</option>
+                </select>
+              </label>
+            </div>
+            <div class="row2">
+              <label class="field">
+                <span>Usual outdoor routine time</span>
+                <select id="acc-routine-window">
+                  <option value="">Any / Flexible</option>
+                  <option value="early_morning">Early morning (5–8 am)</option>
+                  <option value="morning">Morning (8–11 am)</option>
+                  <option value="afternoon">Afternoon (12–4 pm)</option>
+                  <option value="evening">Evening (5–8 pm)</option>
+                  <option value="night">Night (8–11 pm)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Preferred outdoor activity</span>
+                <select id="acc-outdoor-activity">
+                  <option value="">Select activity</option>
+                  <option value="walking">Brisk walking</option>
+                  <option value="running">Running / jogging</option>
+                  <option value="cycling">Cycling</option>
+                  <option value="yoga_outdoor">Outdoor yoga / pranayama</option>
+                  <option value="sports">Outdoor sports</option>
+                  <option value="minimal">Minimal outdoor exercise</option>
+                </select>
+              </label>
+            </div>
+            <div class="row2">
+              <label class="field">
+                <span>Usual mask preference</span>
+                <select id="acc-mask-preference">
+                  <option value="">Not specified</option>
+                  <option value="n95_ffp2">Fitted N95 / FFP2</option>
+                  <option value="kn95_kf94">KN95 / KF94</option>
+                  <option value="surgical">Surgical / cloth mask</option>
+                  <option value="none">No mask usually</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Custom AQI alert threshold (50–500)</span>
+                <input id="acc-alert-aqi" type="number" min="50" max="500" step="10" value="150">
+              </label>
+            </div>
+            <fieldset>
+              <legend>Health triggers &amp; sensitivities (personalizes your plan)</legend>
+              <div class="acc-sens-grid">
+                <label class="check"><input type="checkbox" name="acc-sensitivities" value="asthma"> Asthma</label>
+                <label class="check"><input type="checkbox" name="acc-sensitivities" value="allergic_sinus"> Allergic rhinitis / Sinus</label>
+                <label class="check"><input type="checkbox" name="acc-sensitivities" value="copd_bronchitis"> COPD / Bronchitis</label>
+                <label class="check"><input type="checkbox" name="acc-sensitivities" value="heart_bp"> Heart / Blood pressure</label>
+                <label class="check"><input type="checkbox" name="acc-sensitivities" value="migraine_smoke"> Smoke / Migraine trigger</label>
+                <label class="check"><input type="checkbox" name="acc-sensitivities" value="eye_throat_irritation"> Dry eyes / Throat irritation</label>
+              </div>
+            </fieldset>
+            <label class="field">
+              <span>Personal health / doctor notes</span>
+              <textarea id="acc-health-notes" rows="2" maxlength="300" placeholder="e.g. Morning walk at 7 AM, carry inhaler, allergic to construction dust…"></textarea>
+            </label>
+            <button type="submit" id="save-account-btn" class="btn">Save detailed profile</button>
+            <p id="account-msg" class="fine sheet-msg" role="status"></p>
+          </form>
+        </section>
+
+        <section class="panel profile-panel" id="dash-profile-panel" aria-labelledby="dash-form-title">
+          <div class="profile-panel-head">
+            <h2 id="dash-form-title">Add location profile</h2>
+            <button type="button" id="prof-new-btn" class="saved-new-btn">+ New place</button>
+          </div>
+          <p class="hint">Create separate household settings for each city or neighbourhood (saved in the <code>Profiles</code> tab).</p>
+          <form id="dash-profile-form" novalidate>
+            <label class="field">
+              <span>Profile label</span>
+              <input id="dash-label" type="text" maxlength="40" placeholder="e.g. Home, Office, Parents' house">
+            </label>
+            <div class="field">
+              <span>Location for this profile</span>
+              <div class="dash-loc-row">
+                <div class="city-combobox dash-loc-combo">
+                  <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                  <input type="text" id="dash-loc-search" class="city-search-input" role="combobox" aria-label="Search city, town or area" placeholder="Search city, town or area…" autocomplete="off" aria-autocomplete="list" aria-controls="dash-loc-suggestions" aria-expanded="false">
+                  <ul id="dash-loc-suggestions" class="city-suggestions" role="listbox" aria-label="Matching Indian places" hidden></ul>
+                </div>
+                <button type="button" id="dash-use-current-loc" class="btn-quiet dash-use-loc-btn">Use current</button>
+              </div>
+              <p id="dash-loc-selected" class="fine dash-loc-selected"></p>
+            </div>
+            <fieldset>
+              <legend>Who needs extra care?</legend>
+              <label class="check"><input type="checkbox" name="dash-members" value="children"> Children</label>
+              <label class="check"><input type="checkbox" name="dash-members" value="seniors"> Older adults</label>
+              <label class="check"><input type="checkbox" name="dash-members" value="respiratory"> Asthma, COPD or heart condition</label>
+              <label class="check"><input type="checkbox" name="dash-members" value="pregnant"> Pregnancy</label>
+            </fieldset>
+            <fieldset>
+              <legend>Commute</legend>
+              <label class="field"><span>How do you travel?</span>
+                <select id="dash-commute-mode"></select></label>
+              <div class="row2">
+                <label class="field"><span>One-way distance (km)</span>
+                  <input id="dash-commute-km" type="number" min="0" max="150" step="0.5" inputmode="decimal" value="10"></label>
+                <label class="field"><span>Days per week</span>
+                  <input id="dash-commute-days" type="number" min="0" max="7" step="1" inputmode="numeric" value="5"></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Home &amp; purifier</legend>
+              <div class="row2">
+                <label class="field"><span>Main room (sq ft)</span>
+                  <input id="dash-home-sqft" type="number" min="40" max="2000" step="10" inputmode="decimal" value="160"></label>
+                <label class="field"><span>Ceiling height (ft)</span>
+                  <input id="dash-home-ceil" type="number" min="7" max="16" step="0.5" inputmode="decimal" value="9"></label>
+              </div>
+              <label class="field"><span>Air purifier CADR (CFM / cu ft per min, 0 if none)</span>
+                <input id="dash-home-cadr" type="number" min="0" max="1200" step="10" inputmode="numeric" value="0"></label>
+            </fieldset>
+            <fieldset>
+              <legend>Location &amp; indoor environment</legend>
+              <div class="row2">
+                <label class="field"><span>Place type</span>
+                  <select id="dash-env-place">
+                    <option value="">Not specified</option>
+                    <option value="home">Home / Apartment</option>
+                    <option value="office">Office / Workplace</option>
+                    <option value="parents">Parents' place</option>
+                    <option value="school_hostel">School / Hostel</option>
+                    <option value="other">Other</option>
+                  </select>
+                </label>
+                <label class="field"><span>Road &amp; dust exposure</span>
+                  <select id="dash-env-road">
+                    <option value="">Average neighbourhood</option>
+                    <option value="quiet_residential">Quiet park / gated street</option>
+                    <option value="moderate_street">Moderate street traffic</option>
+                    <option value="busy_main">Busy main road / junction</option>
+                  </select>
+                </label>
+              </div>
+              <div class="row2">
+                <label class="field"><span>Floor level</span>
+                  <select id="dash-env-floor">
+                    <option value="">Not specified</option>
+                    <option value="ground_low">Ground – 2nd floor</option>
+                    <option value="mid_floor">3rd – 7th floor</option>
+                    <option value="high_rise">8th+ high-rise</option>
+                  </select>
+                </label>
+                <label class="field"><span>Cooling / airflow</span>
+                  <select id="dash-env-vent">
+                    <option value="">Not specified</option>
+                    <option value="ac_sealed">Split AC (closed windows)</option>
+                    <option value="central_hvac">Central HVAC</option>
+                    <option value="desert_cooler">Desert cooler (outdoor air)</option>
+                    <option value="natural_open">Natural open-window airflow</option>
+                  </select>
+                </label>
+              </div>
+              <label class="field"><span>Local air notes (optional)</span>
+                <input id="dash-env-notes" type="text" maxlength="160" placeholder="e.g. Near metro work, kitchen balcony faces street…">
+              </label>
+            </fieldset>
+            <p id="dash-form-error" class="form-error" role="alert" hidden></p>
+            <div class="dash-form-actions">
+              <button type="submit" id="dash-save-btn" class="btn">Save location profile</button>
+              <button type="button" id="dash-apply-btn" class="btn-quiet">Save &amp; open on My air</button>
+              <button type="button" id="dash-del-btn" class="btn-quiet saved-del-btn" hidden>Delete</button>
+            </div>
+            <p id="dash-msg" class="fine sheet-msg" role="status"></p>
+          </form>
+        </section>
+      </div>
+
+      <section class="panel profile-panel mail-timer-panel" id="mail-timer-panel" aria-labelledby="h-mail-timer">
+        <div class="profile-panel-head">
+          <h2 id="h-mail-timer">Automated email timer &amp; alerts</h2>
+          <div class="saved-head-actions">
+            <span id="timer-last-sent" class="fine"></span>
+            <button type="button" id="timer-new-btn" class="saved-new-btn">+ New rule</button>
+          </div>
+        </div>
+        <p class="hint">Create automated email rules — receive detailed reports when AQI hits a threshold or on your chosen timer.</p>
+        <form id="mail-timer-form" novalidate>
+          <div class="timer-top-row">
+            <label class="check timer-toggle-row">
+              <input type="checkbox" id="timer-enabled" checked>
+              <span><strong>Rule active</strong></span>
+            </label>
+            <label class="field timer-label-field">
+              <span>Rule name</span>
+              <input id="timer-label" type="text" maxlength="40" placeholder="e.g. Morning Delhi Brief, Office Alert">
+            </label>
+          </div>
+          <div class="timer-grid">
+            <label class="field">
+              <span>Send condition</span>
+              <select id="timer-condition">
+                <option value="aqi_above">When AQI reaches alert threshold</option>
+                <option value="daily_time">Daily scheduled time (IST)</option>
+                <option value="both">Daily time + Instant AQI spike alert</option>
+                <option value="interval_hours">Repeat every N hours</option>
+              </select>
+            </label>
+            <label class="field" id="timer-aqi-wrap">
+              <span>Trigger AQI threshold</span>
+              <input id="timer-aqi" type="number" min="50" max="500" step="10" value="150">
+            </label>
+            <label class="field" id="timer-time-wrap">
+              <span>Daily time (IST)</span>
+              <input id="timer-time" type="time" value="07:30">
+            </label>
+            <label class="field" id="timer-interval-wrap">
+              <span>Repeat interval</span>
+              <select id="timer-interval">
+                <option value="1">Every 1 hour</option>
+                <option value="3">Every 3 hours</option>
+                <option value="6" selected>Every 6 hours</option>
+                <option value="12">Every 12 hours</option>
+                <option value="24">Every 24 hours</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Location to monitor</span>
+              <select id="timer-location">
+                <option value="">Home city / active profile</option>
+              </select>
+            </label>
+          </div>
+          <p id="timer-smtp-note" class="fine sheet-msg is-err" hidden></p>
+          <div class="dash-form-actions">
+            <button type="submit" id="save-timer-btn" class="btn">Save email rule</button>
+          </div>
+          <p id="timer-msg" class="fine sheet-msg" role="status"></p>
+        </form>
+      </section>
+
+      <section class="profile-saved-section" aria-labelledby="h-saved-timers">
+        <div class="profile-saved-head">
+          <h2 id="h-saved-timers">Your automated email rules</h2>
+          <span id="timer-count" class="fine"></span>
+        </div>
+        <div id="timer-cards" class="saved-card-grid"></div>
+      </section>
+
+      <section class="profile-saved-section" aria-labelledby="h-saved-locations">
+        <div class="profile-saved-head">
+          <h2 id="h-saved-locations">Your saved locations</h2>
+          <span id="prof-count" class="fine"></span>
+        </div>
+        <div id="prof-cards" class="saved-card-grid"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ============================ ABOUT ============================ -->
+  <section id="view-about" class="view page about-page" aria-labelledby="h-about" hidden>
+    <header class="about-hero">
+      <div class="about-hero-copy">
+        <span class="about-kicker">Saans · Smart Air Analytics &amp; Notification System</span>
+        <h1 id="h-about" class="page-title" tabindex="-1">Data and method</h1>
+        <p class="lede">Saans only displays real environmental telemetry fetched from live monitoring networks and calibrated atmospheric models. If no source responds, it says so honestly instead of guessing.</p>
+      </div>
+      <div class="about-pills" aria-label="System highlights">
+        <span class="about-pill"><strong>154</strong> Indian cities</span>
+        <span class="about-pill"><strong>4h</strong> freshness cutoff</span>
+        <span class="about-pill"><strong>0.4×–3×</strong> bias scaling</span>
+        <span class="about-pill"><strong>CPCB</strong> India NAQI</span>
+      </div>
+    </header>
+
+    <section class="panel dev-card" aria-labelledby="h-dev">
+      <div class="dev-avatar" aria-hidden="true">SK</div>
+      <div class="dev-info">
+        <span class="dev-role-tag">Created &amp; Engineered by · PromptWars Challenge 6</span>
+        <h2 id="h-dev" class="dev-name">Shubham Kumar</h2>
+        <p class="dev-bio">AI/ML &amp; Full-Stack Developer behind <strong>Saans (Smart Air Analytics &amp; Notification System)</strong> — combining live Indian ground-monitor pipelines, MET Norway weather fallback, deterministic safety math, and guardrailed Gemini AI.</p>
+        <div class="dev-links">
+          <a class="dev-link is-portfolio" href="https://portfolio-mxx7.onrender.com/" target="_blank" rel="noopener noreferrer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/></svg>
+            <span>Portfolio</span>
+          </a>
+          <a class="dev-link is-github" href="https://github.com/ShubhamAIML" target="_blank" rel="noopener noreferrer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.38 7.86 10.9.58.1.79-.25.79-.56v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.64 1.59.24 2.77.12 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.27 5.69.42.36.79 1.07.79 2.15v3.19c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+            <span>GitHub</span>
+          </a>
+          <a class="dev-link is-linkedin" href="https://www.linkedin.com/in/shubham-kumar-016b6816b/" target="_blank" rel="noopener noreferrer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z"/></svg>
+            <span>LinkedIn</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel about-section" aria-labelledby="h-sources">
+      <div class="about-sec-head">
+        <h2 id="h-sources">Live connected sources &amp; services</h2>
+        <span class="fine">Real-time status from server configuration</span>
+      </div>
+      <ul id="sources" class="sources sources-grid"></ul>
+    </section>
+
+    <section class="panel about-section" aria-labelledby="h-pipeline">
+      <div class="about-sec-head">
+        <h2 id="h-pipeline">How data flows in Saans</h2>
+        <span class="fine">Measured ground truth first, calibrated forecast second</span>
+      </div>
+      <div class="pipeline-grid">
+        <article class="pipe-step">
+          <span class="pipe-num">01</span>
+          <h3>Ground Monitors</h3>
+          <p>Queries OpenAQ v3 (~30 km box median) and CPCB real-time stations via data.gov.in. Readings older than 4 hours or glitch spikes are discarded.</p>
+        </article>
+        <article class="pipe-step">
+          <span class="pipe-num">02</span>
+          <h3>Bias-Scaled Forecast</h3>
+          <p>Copernicus CAMS supplies 36-hour forecasts and trace gases (NO₂, O₃, SO₂, CO). Forecast hours scale by 0.4×–3× to match live stations.</p>
+        </article>
+        <article class="pipe-step">
+          <span class="pipe-num">03</span>
+          <h3>Weather &amp; Dispersion</h3>
+          <p>Fetches temperature, humidity, wind speed, and sky state from Open-Meteo with automatic MET Norway fallback when cloud IPs rate-limit.</p>
+        </article>
+        <article class="pipe-step">
+          <span class="pipe-num">04</span>
+          <h3>Engine + Guardrailed AI</h3>
+          <p>Python rule engine calculates every AQI score, 2h clean window, CADR, and CO₂ saving; Gemini only rewrites advice &amp; answers Ask Saans chat.</p>
+        </article>
+      </div>
+    </section>
+
+    <div class="about-grid">
+      <article class="panel about-card">
+        <h2>India NAQI &amp; live index scale</h2>
+        <p>Saans uses India's National Air Quality Index (CPCB breakpoints) across PM2.5 and PM10 and reports whichever sub-index is worse.</p>
+        <p class="about-sub">Official CPCB bulletins aggregate 24-hour averages; Saans applies the same scale to the latest validated hourly reading so you see what you are breathing right now, labelled clearly as <strong>Measured</strong> or <strong>Model estimate</strong>.</p>
+      </article>
+
+      <article class="panel about-card">
+        <h2>Exposure &amp; safety benchmarks</h2>
+        <ul class="about-list">
+          <li><strong>Personal thresholds:</strong> Children, seniors, pregnancy, and asthma/COPD/heart profiles tighten verdicts by one AQI band.</li>
+          <li><strong>Cigarette equivalent:</strong> ~22 µg/m³ of PM2.5 over 24 hours ≈ 1 cigarette/day (Berkeley Earth rule of thumb).</li>
+          <li><strong>Reference guidelines:</strong> WHO 2021 24h PM2.5 guideline is <strong>15 µg/m³</strong>; India's NAAQS standard is <strong>60 µg/m³</strong>.</li>
+        </ul>
+      </article>
+
+      <article class="panel about-card">
+        <h2>Indoor air &amp; commute math</h2>
+        <ul class="about-list">
+          <li><strong>Purifier sizing:</strong> Targets 5 air changes per hour on polluted days: required CADR ≈ room volume (cu ft) × 5 ÷ 60 CFM.</li>
+          <li><strong>Local environment:</strong> Adjusts tips for road/traffic dust, ground vs high floors, desert coolers, and sealed AC rooms.</li>
+          <li><strong>Commute CO₂:</strong> Weekly kg estimates across car, motorbike, bus, metro, cycle, and WFH use indicative emission factors.</li>
+        </ul>
+      </article>
+
+      <article class="panel about-card">
+        <h2>Privacy, security &amp; honest limits</h2>
+        <ul class="about-list">
+          <li><strong>Guest vs signed-in:</strong> Guest household sliders stay in memory and are never stored. Google Sign-In saves only your chosen profile &amp; automated email rules to your Google Sheet.</li>
+          <li><strong>Zero prompt leakage:</strong> Strict CSP, text-only DOM rendering, and AI numeric guardrails prevent hallucinated AQI numbers.</li>
+          <li><strong>Disclaimer:</strong> Saans provides environmental planning guidance, not medical advice.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p class="foot-brand"><strong>Saans</strong> — Smart Air Analytics &amp; Notification System</p>
+  <p>Air data: <a href="https://openaq.org" rel="noopener">OpenAQ</a>, <a href="https://data.gov.in" rel="noopener">CPCB via data.gov.in</a>, and <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> (CAMS ENSEMBLE data, Copernicus). Guidance wording by Gemini.</p>
+</footer>
+
+<div id="chat-floating" class="chat-floating" hidden>
+  <section id="chat-drawer" class="chat-drawer panel" aria-label="Ask Saans chat" hidden>
+    <header class="chat-drawer-head">
+      <div class="chat-drawer-title">
+        <span class="chat-ai-avatar" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v4"/><path d="M21 5h-4"/></svg>
+        </span>
+        <div>
+          <div class="chat-title-row">
+            <strong id="h-chat">Ask Saans</strong>
+            <span class="chat-live-dot" aria-hidden="true"></span>
+          </div>
+          <span class="chat-drawer-sub">AI assistant &bull; Tailored to your profile</span>
+        </div>
+      </div>
+      <button type="button" id="chat-close" class="chat-close-btn" aria-label="Close chat">×</button>
+    </header>
+    <div class="chat-drawer-body">
+      <p id="chat-empty-hint" class="chat-welcome">Ask about today's AQI, outdoor workouts, N95 masks, or your saved places.</p>
+      <div id="chips" class="chips"></div>
+      <ol id="thread" class="thread" aria-live="polite"></ol>
+    </div>
+    <form id="chat-form" class="chat-form">
+      <div class="chat-input-pill">
+        <label class="sr-only" for="chat-q">Your question</label>
+        <input id="chat-q" type="text" maxlength="300" autocomplete="off" placeholder="Can my 6-year-old walk to school today?">
+        <button type="submit" class="chat-send-pill" id="chat-send" aria-label="Send question">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+          <span>Ask</span>
+        </button>
+      </div>
+    </form>
+  </section>
+  <button type="button" id="chat-fab" class="chat-fab" aria-expanded="false" aria-controls="chat-drawer">
+    <span class="chat-fab-glow" aria-hidden="true"></span>
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span id="chat-fab-label">Ask Saans</span>
+  </button>
+</div>
+
+<div id="confirm-modal" class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
+  <div class="confirm-card panel">
+    <h2 id="confirm-title">Delete item?</h2>
+    <p id="confirm-body" class="hint">This item will be permanently deleted.</p>
+    <div class="confirm-actions">
+      <button type="button" id="confirm-cancel" class="btn-quiet">Cancel</button>
+      <button type="button" id="confirm-ok" class="btn-quiet confirm-danger-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="sr-only" role="status" aria-live="polite"></div>
+<div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+<script type="module" src="{{ url_for('static', filename='js/app.js', v='44') }}"></script>
+</body>
+</html>

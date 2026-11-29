@@ -1,0 +1,17 @@
+{
+  "name": "Saans - Urban Air Assistant",
+  "short_name": "Saans",
+  "description": "Live air quality assistant for Indian cities with daily family health planning",
+  "start_url": "/#air",
+  "display": "standalone",
+  "background_color": "#E7ECEE",
+  "theme_color": "#E7ECEE",
+  "icons": [
+    {
+      "src": "/static/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
